@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="dark" />
+<title>Accompanist Studio · 司琴综合练习工作台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<!-- Tailwind 仅作渐进增强；全部视觉与布局由 style.css 独立承载，CDN 不可达时也不会塌版 -->
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ===== 背景微光层 ===== -->
+<div class="aurora" aria-hidden="true">
+  <div class="aurora__glow aurora__glow--1"></div>
+  <div class="aurora__glow aurora__glow--2"></div>
+  <div class="aurora__glow aurora__glow--3"></div>
+  <div class="aurora__grain"></div>
+  <div class="aurora__grid"></div>
+</div>
+
+<!-- ===== 1. 顶部极简控制条 ===== -->
+<header class="topbar glass" id="topbar">
+  <div class="topbar__brand">
+    <div class="brand-mark">
+      <i data-lucide="audio-waveform"></i>
+    </div>
+    <div class="brand-text">
+      <h1 class="brand-title">Accompanist Studio</h1>
+      <p class="brand-sub">司琴综合练习工作台</p>
+    </div>
+  </div>
+
+  <div class="topbar__controls">
+    <div class="ctrl ctrl--key">
+      <span class="ctrl__label">调性<span class="ctrl__hint">Key</span></span>
+      <div class="key-strip" id="keyStrip" role="group" aria-label="选择大调"></div>
+    </div>
+
+    <div class="ctrl">
+      <span class="ctrl__label">显示<span class="ctrl__hint">Display</span></span>
+      <div class="segmented" id="displayMode" role="group" aria-label="显示模式">
+        <button class="seg-btn is-active" data-mode="degree">级数</button>
+        <button class="seg-btn" data-mode="name">和弦名</button>
+        <button class="seg-btn" data-mode="both">双显</button>
+      </div>
+    </div>
+
+    <div class="ctrl ctrl--pad">
+      <span class="ctrl__label">氛围音垫<span class="ctrl__hint">Warm Pad</span></span>
+      <div class="pad-row">
+        <button class="switch" id="padToggle" role="switch" aria-checked="false" aria-label="氛围音垫开关">
+          <span class="switch__knob"></span>
+        </button>
+        <input class="slider slider--sm" id="padVol" type="range" min="0" max="100" value="38" aria-label="音垫音量" />
+      </div>
+    </div>
+
+    <div class="ctrl ctrl--bpm">
+      <span class="ctrl__label">BPM<span class="ctrl__hint" id="bpmValue">76</span></span>
+      <input class="slider slider--wide" id="bpmSlider" type="range" min="50" max="140" step="1" value="76" aria-label="速度" />
+    </div>
+
+    <div class="ctrl">
+      <span class="ctrl__label">拍号<span class="ctrl__hint">Meter</span></span>
+      <div class="segmented segmented--sm" id="timeSig" role="group" aria-label="拍号">
+        <button class="seg-btn is-active" data-ts="4/4">4/4</button>
+        <button class="seg-btn" data-ts="6/8">6/8</button>
+      </div>
+    </div>
+
+    <div class="ctrl ctrl--midi">
+      <span class="ctrl__label">MIDI</span>
+      <div class="midi-capsule" id="midiStatus" data-state="idle">
+        <span class="midi-capsule__dot"></span>
+        <span class="midi-capsule__text" id="midiText">检测中…</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ===== 中部主工作台 ===== -->
+<main class="stage" id="stage">
+
+  <!-- ---------- 模块 1：和弦与转调实验室 ---------- -->
+  <section class="panel is-active" id="panel-studio" data-panel="studio">
+    <div class="grid grid--studio">
+
+      <article class="glass card">
+        <div class="card__head">
+          <h2 class="card__title">顺阶和弦矩阵<span class="card__sub" id="studioKeyLabel">C Major</span></h2>
+          <div class="chip-row" id="extChips" role="group" aria-label="和弦色彩扩展">
+            <button class="chip is-active" data-ext="triad">原位三和弦</button>
+            <button class="chip" data-ext="add9">add9</button>
+            <button class="chip" data-ext="sus4">sus4</button>
+            <button class="chip" data-ext="maj7">maj7</button>
+          </div>
+        </div>
+        <div class="chord-matrix" id="chordMatrix"></div>
+        <div class="slash-row">
+          <span class="mini-label">常用斜杠低音</span>
+          <div class="chip-row" id="slashChips" role="group" aria-label="斜杠低音">
+            <button class="chip is-active" data-slash="none">无</button>
+            <button class="chip" data-slash="1/3">1/3</button>
+            <button class="chip" data-slash="4/5">4/5</button>
+            <button class="chip" data-slash="5/7">5/7</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="glass card">
+        <div class="card__head">
+          <h2 class="card__title">司琴 Voicing<span class="card__sub" id="voicingTitle">基础柱式</span></h2>
+          <div class="segmented segmented--wrap" id="voicingTabs" role="group" aria-label="排列方式">
+            <button class="seg-btn is-active" data-voicing="block">基础柱式</button>
+            <button class="seg-btn" data-voicing="open">敬拜开放</button>
+            <button class="seg-btn" data-voicing="smooth">平滑连接</button>
+          </div>
+        </div>
+        <div class="voicing-board">
+          <div class="voicing-hand">
+            <span class="hand-tag hand-tag--left">左手 · LH</span>
+            <div class="hand-notes" id="lhNotes"></div>
+          </div>
+          <div class="voicing-hand">
+            <span class="hand-tag hand-tag--right">右手 · RH</span>
+            <div class="hand-notes" id="rhNotes"></div>
+          </div>
+        </div>
+        <div class="mini-keys" id="voicingKeys"></div>
+        <div class="card__foot">
+          <button class="btn btn--primary" id="previewVoicing">
+            <i data-lucide="play"></i><span>试听当前排列</span>
+          </button>
+          <p class="voicing-desc" id="voicingDesc">左手根音 + 右手三和弦，稳健的铺底选择。</p>
+        </div>
+      </article>
+    </div>
+
+    <article class="glass card card--progression">
+      <div class="card__head">
+        <h2 class="card__title">进行循环编排<span class="card__sub">4 / 8 小节</span></h2>
+        <div class="chip-row" id="presetChips" role="group" aria-label="预设进行"></div>
+      </div>
+      <div class="progress-track" id="progressSlots"></div>
+      <div class="card__foot card__foot--split">
+        <div class="transport">
+          <button class="btn btn--primary" id="progPlay"><i data-lucide="play"></i><span>播放循环</span></button>
+          <button class="btn" id="progStop"><i data-lucide="square"></i><span>停止</span></button>
+          <div class="bars-toggle" id="barsToggle" role="group" aria-label="循环小节数">
+            <button class="seg-btn" data-bars="4">4 小节</button>
+            <button class="seg-btn is-active" data-bars="8">8 小节</button>
+          </div>
+        </div>
+        <div class="now-bar" id="barIndicator"><span class="now-bar__dot"></span>第 1 小节 · 就绪</div>
+      </div>
+    </article>
+  </section>
+
+  <!-- ---------- 模块 2：律动与织体伴奏台 ---------- -->
+  <section class="panel" id="panel-groove" data-panel="groove">
+    <article class="glass card">
+      <div class="card__head">
+        <h2 class="card__title">司琴织体模式<span class="card__sub">4 种律动</span></h2>
+        <div class="now-bar" id="grooveBar"><span class="now-bar__dot"></span>未播放</div>
+      </div>
+      <div class="texture-grid" id="textureGrid"></div>
+    </article>
+
+    <div class="grid grid--groove">
+      <article class="glass card">
+        <div class="card__head">
+          <h2 class="card__title">分轨混音台<span class="card__sub">Mixer</span></h2>
+        </div>
+        <div class="mixer" id="mixer"></div>
+        <div class="card__foot">
+          <div class="transport">
+            <button class="btn btn--primary" id="groovePlay"><i data-lucide="play"></i><span>播放织体</span></button>
+            <button class="btn" id="grooveStop"><i data-lucide="square"></i><span>停止</span></button>
+          </div>
+        </div>
+      </article>
+
+      <article class="glass card">
+        <div class="card__head">
+          <h2 class="card__title">当前进行<span class="card__sub" id="grooveProgLabel">1 - 5 - 6m - 4</span></h2>
+        </div>
+        <div class="beat-viz" id="beatViz" aria-hidden="true"></div>
+        <div class="groove-note" id="grooveNote">播放时虚拟琴键会随织体音符实时跳动。</div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ---------- 模块 3：司琴练耳训练 ---------- -->
+  <section class="panel" id="panel-ear" data-panel="ear">
+    <article class="glass card">
+      <div class="card__head">
+        <h2 class="card__title">练耳训练<span class="card__sub">Ear Training</span></h2>
+        <div class="segmented" id="earTabs" role="group" aria-label="练耳模式">
+          <button class="seg-btn is-active" data-ear="interval">单音 / 双音</button>
+          <button class="seg-btn" data-ear="progression">和弦进行</button>
+        </div>
+      </div>
+
+      <div class="ear-body">
+        <div class="ear-left">
+          <div class="ear-stage" id="earStage">
+            <div class="ear-prompt" id="earPrompt">先听调性锚点 1 - 3 - 5 - 1，再判断音符。</div>
+            <div class="answer-slots" id="answerSlots"></div>
+          </div>
+          <div class="transport">
+            <button class="btn btn--primary" id="earAnchor"><i data-lucide="anchor"></i><span>建立调性锚点</span></button>
+            <button class="btn" id="earReplay"><i data-lucide="rotate-ccw"></i><span>重听</span></button>
+            <button class="btn" id="earNext"><i data-lucide="skip-forward"></i><span>下一题</span></button>
+          </div>
+        </div>
+        <div class="ear-right">
+          <div class="stat-grid">
+            <div class="stat"><span class="stat__value" id="statAccuracy">—</span><span class="stat__label">正确率</span></div>
+            <div class="stat"><span class="stat__value" id="statStreak">0</span><span class="stat__label">连胜</span></div>
+            <div class="stat"><span class="stat__value" id="statTotal">0</span><span class="stat__label">题数</span></div>
+          </div>
+          <div class="degree-pad" id="degreePad"></div>
+        </div>
+      </div>
+      <div class="ear-feedback" id="earFeedback" aria-live="polite"></div>
+    </article>
+  </section>
+
+  <!-- ---------- 模块 4：实操训练营 ---------- -->
+  <section class="panel" id="panel-arena" data-panel="arena">
+    <article class="glass card">
+      <div class="card__head">
+        <h2 class="card__title">实操训练营<span class="card__sub">Hands-on Arena</span></h2>
+        <div class="segmented segmented--wrap" id="arenaTabs" role="group" aria-label="训练项目">
+          <button class="seg-btn is-active" data-arena="flash">反应力抢答</button>
+          <button class="seg-btn" data-arena="minus">减法跟弹</button>
+          <button class="seg-btn" data-arena="flow">情绪提词器</button>
+          <button class="seg-btn" data-arena="lick">加花提速</button>
+        </div>
+      </div>
+
+      <!-- 4.1 反应力抢答 -->
+      <div class="arena-pane is-active" id="pane-flash">
+        <div class="grid grid--arena">
+          <div class="arena-config">
+            <div class="field">
+              <span class="field__label">调性范围</span>
+              <div class="segmented segmented--col" id="flashKeys">
+                <button class="seg-btn is-active" data-keys="white">常用白键调</button>
+                <button class="seg-btn" data-keys="all">全 12 调随机</button>
+              </div>
+            </div>
+            <div class="field">
+              <span class="field__label">和弦复杂度</span>
+              <div class="segmented segmented--col" id="flashLevel">
+                <button class="seg-btn is-active" data-level="basic">基础顺阶</button>
+                <button class="seg-btn" data-level="pro">含 sus4 / add9 / 转位</button>
+              </div>
+            </div>
+            <div class="field">
+              <span class="field__label">留白倒计时</span>
+              <div class="segmented" id="flashGap">
+                <button class="seg-btn" data-gap="2">2 拍</button>
+                <button class="seg-btn is-active" data-gap="4">4 拍</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flash-stage">
+            <div class="flash-ring" id="flashRing">
+              <svg viewBox="0 0 120 120" class="flash-ring__svg">
+                <circle cx="60" cy="60" r="52" class="flash-ring__track"></circle>
+                <circle cx="60" cy="60" r="52" class="flash-ring__value" id="flashRingValue"></circle>
+              </svg>
+              <div class="flash-ring__center">
+                <span class="flash-count" id="flashCount">4</span>
+                <span class="flash-unit">拍</span>
+              </div>
+            </div>
+            <div class="flash-question" id="flashQuestion">点击开始，随机出题</div>
+            <div class="flash-target" id="flashTarget"></div>
+            <div class="transport">
+              <button class="btn btn--primary" id="flashStart"><i data-lucide="zap"></i><span>开始抢答</span></button>
+              <button class="btn" id="flashStop"><i data-lucide="square"></i><span>停止</span></button>
+            </div>
+          </div>
+
+          <div class="arena-stats">
+            <div class="stat"><span class="stat__value" id="flashPass">0</span><span class="stat__label">通过</span></div>
+            <div class="stat"><span class="stat__value" id="flashMiss">0</span><span class="stat__label">未中</span></div>
+            <div class="stat"><span class="stat__value" id="flashBest">0</span><span class="stat__label">最佳连胜</span></div>
+            <p class="arena-hint">连接 MIDI 键盘后，留白期内按对全部组成音即可即时判定通过。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4.2 减法跟弹 -->
+      <div class="arena-pane" id="pane-minus">
+        <div class="song-picker" id="songPicker"></div>
+        <div class="minus-board">
+          <div class="minus-layer">
+            <span class="layer-tag layer-tag--melody">主旋律</span>
+            <div class="layer-bar"><div class="layer-fill" id="fillMelody"></div></div>
+          </div>
+          <div class="minus-layer">
+            <span class="layer-tag layer-tag--piano">钢琴和弦</span>
+            <div class="layer-bar"><div class="layer-fill layer-fill--cyan" id="fillPiano"></div></div>
+          </div>
+          <div class="minus-layer">
+            <span class="layer-tag layer-tag--drum">鼓点</span>
+            <div class="layer-bar"><div class="layer-fill layer-fill--amber" id="fillDrum"></div></div>
+          </div>
+        </div>
+        <div class="card__foot card__foot--split">
+          <div class="transport">
+            <button class="btn btn--primary" id="minusPlay"><i data-lucide="play"></i><span>从第 1 小节播放</span></button>
+            <button class="btn" id="minusStop"><i data-lucide="square"></i><span>停止</span></button>
+            <div class="segmented segmented--wrap" id="minusModes" role="group" aria-label="跟弹模式">
+              <button class="seg-btn is-active" data-minus="full">① 全轨示范</button>
+              <button class="seg-btn" data-minus="minus">② 静音钢琴</button>
+              <button class="seg-btn" data-minus="drums">③ 纯鼓盲伴</button>
+            </div>
+          </div>
+          <div class="now-bar" id="minusBar"><span class="now-bar__dot"></span>第 1 / 8 小节</div>
+        </div>
+        <div class="lyric-strip" id="lyricStrip"></div>
+      </div>
+
+      <!-- 4.3 情绪提词器 -->
+      <div class="arena-pane" id="pane-flow">
+        <div class="flow-head">
+          <div class="transport">
+            <button class="btn btn--primary" id="flowPlay"><i data-lucide="play"></i><span>播放 16 小节</span></button>
+            <button class="btn" id="flowStop"><i data-lucide="square"></i><span>停止</span></button>
+          </div>
+          <div class="now-bar" id="flowBar"><span class="now-bar__dot"></span>主歌 · 第 1 小节</div>
+        </div>
+        <div class="flow-sections" id="flowSections"></div>
+        <div class="flow-track" id="flowTrack"></div>
+      </div>
+
+      <!-- 4.4 加花提速 -->
+      <div class="arena-pane" id="pane-lick">
+        <div class="lick-picker" id="lickPicker"></div>
+        <div class="lick-board">
+          <div class="lick-chords" id="lickChords"></div>
+          <div class="lick-meta">
+            <div class="stat"><span class="stat__value" id="lickLoop">0</span><span class="stat__label">完成循环</span></div>
+            <div class="stat"><span class="stat__value" id="lickBpm">76</span><span class="stat__label">当前 BPM</span></div>
+            <label class="switch-line">
+              <button class="switch" id="rampToggle" role="switch" aria-checked="true">
+                <span class="switch__knob"></span>
+              </button>
+              <span>每 2 遍自动 +5 BPM</span>
+            </label>
+          </div>
+        </div>
+        <div class="card__foot">
+          <div class="transport">
+            <button class="btn btn--primary" id="lickPlay"><i data-lucide="play"></i><span>循环加花</span></button>
+            <button class="btn" id="lickStop"><i data-lucide="square"></i><span>停止</span></button>
+          </div>
+        </div>
+      </div>
+    </article>
+  </section>
+  <!-- ---------- 模块 5：跟弹曲库 ---------- -->
+  <section class="panel" id="panel-song" data-panel="song">
+    <div class="grid grid--song">
+      <article class="glass card card--player">
+        <div class="card__head">
+          <h2 class="card__title">跟弹播放器<span class="card__sub" id="songMeta">未载入</span></h2>
+          <div class="shift-group">
+            <button class="chip" data-shift="-1">− 半音</button>
+            <span class="shift-badge" id="songKeyBadge">原调 —</span>
+            <button class="chip" data-shift="1">+ 半音</button>
+          </div>
+        </div>
+
+        <div class="karaoke" id="karaoke">
+          <div class="karaoke__row">
+            <div class="karaoke__now">
+              <span class="karaoke__label">当前和弦</span>
+              <strong class="karaoke__chord" id="karaChord">—</strong>
+            </div>
+            <div class="karaoke__next">
+              <span class="karaoke__label">下一小节</span>
+              <span class="karaoke__nextchord" id="karaNext">—</span>
+            </div>
+          </div>
+          <div class="karaoke__notes" id="karaNotes">载入一条旋律后，这里会显示简谱</div>
+          <div class="karaoke__lyric" id="karaLyric">你只弹伴奏，旋律与底鼓由它负责</div>
+        </div>
+
+        <div class="song-progress">
+          <div class="song-progress__bar"><i id="songProgressFill"></i></div>
+          <span class="song-progress__text" id="songBarText">0 / 0</span>
+        </div>
+
+        <div class="card__foot card__foot--split">
+          <div class="transport">
+            <button class="btn btn--primary" id="songPlay"><i data-lucide="play"></i><span>跟着练</span></button>
+            <button class="btn" id="songStop"><i data-lucide="square"></i><span>停止</span></button>
+            <button class="btn is-on" id="songLoop" aria-pressed="true"><i data-lucide="repeat"></i><span>循环</span></button>
+          </div>
+          <div class="mixer-inline" id="songTracks"></div>
+        </div>
+      </article>
+
+      <article class="glass card card--library">
+        <div class="card__head">
+          <h2 class="card__title">曲库<span class="card__sub">跟弹素材</span></h2>
+          <button class="chip chip--action" id="songImport"><i data-lucide="upload"></i>导入简谱</button>
+        </div>
+        <div class="song-list" id="songList"></div>
+        <div class="card__foot">
+          <button class="btn btn--yt" id="openYT"><i data-lucide="youtube"></i><span>YouTube 找原曲</span></button>
+          <span class="mini-hint">听原曲抓感觉，再回来跟练</span>
+        </div>
+      </article>
+    </div>
+
+    <article class="glass card card--track">
+      <div class="card__head">
+        <h2 class="card__title">和弦 / 简谱 / 歌词<span class="card__sub" id="trackTitle">—</span></h2>
+        <div class="now-bar" id="songNowBar"><span class="now-bar__dot"></span>未播放</div>
+      </div>
+      <div class="song-track" id="songTrack"></div>
+    </article>
+  </section>
+</main>
+
+<!-- ===== 3. 常驻钢琴键盘 + 和弦反查 HUD ===== -->
+<section class="keyboard-zone" id="keyboardZone">
+  <div class="keyboard-wrap">
+    <div class="chord-hud" id="chordHud" data-state="empty" aria-live="polite">
+      <span class="chord-hud__name" id="hudName">等待演奏</span>
+      <span class="chord-hud__deg" id="hudDeg">按下 2 个以上琴键开始识别</span>
+    </div>
+    <div class="keyboard" id="keyboard" aria-label="两八度虚拟钢琴键盘 C3 到 B4">
+      <div class="keyboard__whites" id="kbWhites"></div>
+      <div class="keyboard__blacks" id="kbBlacks"></div>
+    </div>
+    <div class="keyboard-legend">
+      <span><b class="dot dot--amber"></b>左手低音区</span>
+      <span><b class="dot dot--cyan"></b>右手和弦区</span>
+      <span class="legend-keys">下八度 <kbd>Z</kbd><kbd>S</kbd><kbd>X</kbd><kbd>D</kbd><kbd>C</kbd><kbd>V</kbd><kbd>G</kbd><kbd>B</kbd><kbd>H</kbd><kbd>N</kbd><kbd>J</kbd><kbd>M</kbd></span>
+      <span class="legend-keys">上八度 <kbd>Q</kbd><kbd>2</kbd><kbd>W</kbd><kbd>3</kbd><kbd>E</kbd><kbd>R</kbd><kbd>5</kbd><kbd>T</kbd><kbd>6</kbd><kbd>Y</kbd><kbd>7</kbd><kbd>U</kbd></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 4. 底部 Dock ===== -->
+<nav class="dock" id="dock" aria-label="模块切换">
+  <div class="dock__inner">
+    <button class="dock__item is-active" data-module="studio">
+      <span class="dock__icon"><i data-lucide="layout-grid"></i></span>
+      <span class="dock__label">和弦实验室</span>
+      <span class="dock__dot"></span>
+    </button>
+    <button class="dock__item" data-module="groove">
+      <span class="dock__icon"><i data-lucide="waves"></i></span>
+      <span class="dock__label">律动织体</span>
+      <span class="dock__dot"></span>
+    </button>
+    <button class="dock__item" data-module="ear">
+      <span class="dock__icon"><i data-lucide="ear"></i></span>
+      <span class="dock__label">练耳</span>
+      <span class="dock__dot"></span>
+    </button>
+    <button class="dock__item" data-module="arena">
+      <span class="dock__icon"><i data-lucide="swords"></i></span>
+      <span class="dock__label">训练营</span>
+      <span class="dock__dot"></span>
+    </button>
+    <button class="dock__item" data-module="song">
+      <span class="dock__icon"><i data-lucide="list-music"></i></span>
+      <span class="dock__label">跟弹</span>
+      <span class="dock__dot"></span>
+    </button>
+  </div>
+</nav>
+
+<!-- ===== 导入简谱弹窗 ===== -->
+<div class="modal" id="importModal" aria-hidden="true" role="dialog" aria-label="导入简谱源码">
+  <div class="modal__backdrop" data-close="1"></div>
+  <div class="modal__panel">
+    <header class="modal__head">
+      <h3>导入简谱源码</h3>
+      <button class="icon-btn" data-close="1" aria-label="关闭"><i data-lucide="x"></i></button>
+    </header>
+    <p class="modal__hint">
+      在「简谱识别工作台」里识别完谱面后，复制谱面源码粘到这里即可：
+      <code>Title / Key / Time / BPM</code> 是头部，小节用 <code>|</code> 分隔，
+      和弦写在音符前 <code>[Am7]</code>，歌词另起一行 <code>L:</code>。
+      小节里的和弦会变成跟弹时的滚动提词，旋律与底鼓由播放器负责。
+    </p>
+    <textarea id="importText" spellcheck="false" placeholder="Title: 曲名&#10;Key: 1=C&#10;Time: 4/4&#10;BPM: 76&#10;[C]3 5 6 5 | [G]5 3 2 - | [Am]1 3 5 3 | [F]2 1 6, - |&#10;L: 歌词"></textarea>
+    <div class="modal__foot">
+      <label class="btn btn--ghost" for="importFile"><i data-lucide="file-text"></i><span>选择 .txt</span></label>
+      <input id="importFile" type="file" accept=".txt,.text,.json" hidden />
+      <span class="modal__status" id="importStatus"></span>
+      <button class="btn btn--ghost" id="importSample">填入示例</button>
+      <button class="btn btn--primary" id="importConfirm">解析并载入</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== YouTube 抽屉 ===== -->
+<div class="drawer" id="ytDrawer" aria-hidden="true">
+  <div class="drawer__backdrop" data-yt-close="1"></div>
+  <aside class="drawer__panel" role="dialog" aria-label="YouTube 搜索">
+    <header class="drawer__head">
+      <h3><i data-lucide="youtube"></i><span>YouTube 搜索</span></h3>
+      <button class="icon-btn" data-yt-close="1" aria-label="关闭"><i data-lucide="x"></i></button>
+    </header>
+
+    <div class="yt-search">
+      <input id="ytQuery" type="search" placeholder="粘贴视频链接，或搜歌名 / 原曲" />
+      <button class="btn btn--primary" id="ytSearchBtn"><i data-lucide="search"></i><span>搜索</span></button>
+    </div>
+
+    <div class="yt-chips" id="ytChips"></div>
+
+    <div class="yt-status" id="ytStatus">填入 API Key 可在应用内搜索；没有 Key 也能直接打开 YouTube。</div>
+    <div class="yt-chan" id="ytChan" hidden></div>
+
+    <div class="yt-empty" id="ytEmpty">
+      <i data-lucide="music"></i>
+      <p>输入歌名搜索，或把 YouTube 链接直接粘进搜索框。</p>
+      <p class="yt-empty__sub">结果点一下就在右侧内嵌播放，边看边跟着练。</p>
+    </div>
+
+    <div class="yt-results" id="ytResults"></div>
+    <div class="yt-player" id="ytPlayer"></div>
+    <div class="yt-tip" id="ytTip" hidden>视频在本页内嵌播放。若上方是空白 / 报错，说明当前网络连不上 YouTube，点底部「在浏览器打开搜索」用外部页面看。</div>
+
+    <details class="yt-keybox" id="ytKeyBox">
+      <summary>
+        <span class="yt-keybox__dot" id="ytKeyDot"></span>
+        <span class="yt-keybox__label" id="ytKeyLabel">API Key 未配置</span>
+        <span class="yt-keybox__hint" id="ytKeyHint">点此配置</span>
+      </summary>
+
+      <div class="yt-keybox__body">
+        <div class="yt-key">
+          <input id="ytKey" type="password" placeholder="粘贴 AIza… 开头的 Key" autocomplete="off" spellcheck="false" />
+          <button class="btn btn--primary" id="ytKeySave">保存并测试</button>
+          <button class="btn btn--ghost" id="ytKeyClear">清除</button>
+        </div>
+        <p class="yt-keybox__note" id="ytKeyNote">Key 只存在本机浏览器（localStorage），不会发到任何服务器。</p>
+
+        <ol class="yt-guide">
+          <li>打开 <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener">Google Cloud 控制台</a>，选一个项目（没有就新建）。</li>
+          <li>在「API 和服务 → 库」里启用 <b>YouTube Data API v3</b>。</li>
+          <li>「凭据 → 创建凭据 → API 密钥」，复制弹窗里 <code>AIza…</code> 那串到上面。</li>
+          <li>点开这个 Key，把「应用限制」设为 <b>无</b>——用 <code>file://</code> 打开页面时浏览器不发 Referer，一旦设了网站限制就会被 403 拒掉。</li>
+        </ol>
+
+        <p class="yt-keybox__note">
+          免费配额 10,000 单位/天：一次搜索约 100，所以够 100 次左右。<br />
+          国内网络直连 <code>googleapis.com</code> 通常不通，搜索需要代理；只是内嵌播放视频则不受影响。
+        </p>
+      </div>
+    </details>
+
+    <div class="yt-foot">
+      <button class="btn btn--ghost" id="ytDiag"><i data-lucide="activity"></i><span>网络诊断</span></button>
+      <button class="btn btn--ghost" id="ytOpenTab"><i data-lucide="external-link"></i><span>浏览器打开</span></button>
+    </div>
+  </aside>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- ===== 脚本：常规 script 顺序引入，不用 ES Module，file:// 可直接打开 ===== -->
+<script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.js"></script>
+<script src="theory.js"></script>
+<script src="audio.js"></script>
+<script src="practice.js"></script>
+<script src="song.js"></script>
+<script src="youtube.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

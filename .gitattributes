@@ -1,0 +1,10 @@
+# 统一换行，避免 Windows 提交后到处显示「整文件改动」
+* text=auto eol=lf
+
+# Windows 批处理必须是 CRLF，否则 cmd 解析出错
+*.bat text eol=crlf
+
+# 二进制
+*.png binary
+*.jpg binary
+*.ico binary
