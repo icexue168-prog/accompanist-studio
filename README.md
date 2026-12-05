@@ -1,5 +1,8 @@
 # Accompanist Studio · 司琴综合练习工作台
 
+[![在线演示](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E6%BC%94%E7%A4%BA-%E7%82%B9%E6%AD%A4%E6%89%93%E5%BC%80-06b6d4)](https://icexue168-prog.github.io/accompanist-studio/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b)](LICENSE)
+
 给教会司琴 / 流行钢琴伴奏者准备的浏览器端练习工作台。**零构建、零依赖安装**，双击 `index.html` 就能用，也直接部署在 GitHub Pages 上。
 
 > 和弦转调、律动织体、练耳、反应力训练、跟弹真实曲目 —— 五个模块共用一台虚拟钢琴和同一套音频引擎。
